@@ -31,8 +31,19 @@ class DurableRun:
     def __init__(self, db_path: str, run_id: str) -> None:
         self.run_id = run_id
         self._db = sqlite3.connect(db_path)
-        # TODO R1.1: tạo bảng journal nếu chưa có. Gợi ý cột: run_id, seq (thứ tự bước),
-        #            name (tên bước), result (JSON). Khoá chính (run_id, seq).
+        # R1.1 — journal nằm trên đĩa nên sống qua restart; khoá (run_id, seq)
+        self._db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS journal (
+                run_id TEXT NOT NULL,
+                seq    INTEGER NOT NULL,
+                name   TEXT NOT NULL,
+                result TEXT NOT NULL,
+                PRIMARY KEY (run_id, seq)
+            )
+            """
+        )
+        self._db.commit()
         self._seq = 0  # vị trí bước tiếp theo trong lần chạy này
 
     def step(self, name: str, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
@@ -45,18 +56,43 @@ class DurableRun:
           nếu thành công → ghi kết quả (json.dumps) + commit, rồi trả về.
         - Giá trị trả về lần đầu phải GIỐNG HỆT lúc replay (gợi ý: trả json.loads(json.dumps(...))).
         """
-        # TODO R1.2
-        raise NotImplementedError("TODO R1.2: step")
+        # R1.2
+        seq = self._seq
+        self._seq += 1
+
+        row = self._db.execute(
+            "SELECT name, result FROM journal WHERE run_id = ? AND seq = ?", (self.run_id, seq)
+        ).fetchone()
+
+        if row is not None:  # replay — không chạm vào thế giới bên ngoài
+            recorded_name, recorded_result = row
+            if recorded_name != name:
+                raise NonDeterminismError(
+                    f"Bước #{seq} của run {self.run_id!r}: journal ghi {recorded_name!r} "
+                    f"nhưng code lần này gọi {name!r}"
+                )
+            return json.loads(recorded_result)
+
+        result = fn(*args, **kwargs)  # lỗi ở đây → bay ra, journal không ghi gì
+        encoded = json.dumps(result)
+        self._db.execute(
+            "INSERT INTO journal (run_id, seq, name, result) VALUES (?, ?, ?, ?)",
+            (self.run_id, seq, name, encoded),
+        )
+        self._db.commit()
+        return json.loads(encoded)  # giống hệt giá trị sẽ thấy khi replay
 
     def now(self) -> float:
         """Thời điểm hiện tại, nhưng đi qua journal để replay ra cùng một giá trị."""
-        # TODO R1.3: một dòng
-        raise NotImplementedError("TODO R1.3: now")
+        return self.step("now", time.time)  # R1.3
 
     def history(self) -> list[tuple[int, str]]:
         """Danh sách (seq, name) đã ghi của run này, theo thứ tự seq."""
-        # TODO R1.4
-        raise NotImplementedError("TODO R1.4: history")
+        # R1.4
+        rows = self._db.execute(
+            "SELECT seq, name FROM journal WHERE run_id = ? ORDER BY seq", (self.run_id,)
+        ).fetchall()
+        return [(seq, name) for seq, name in rows]
 
     def close(self) -> None:
         self._db.close()

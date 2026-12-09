@@ -55,7 +55,10 @@ Chạy tay: `python shipping_agent.py` rồi mở `http://127.0.0.1:9101/.well-k
 
 **Câu hỏi thảo luận**
 1. "Không tìm thấy vận đơn" là `FAILED` hay `REJECTED`? Còn "yêu cầu hoàn tiền gửi nhầm cho agent vận chuyển"? Agent gọi tới nên xử lý hai trường hợp này khác nhau thế nào?
-2. Vì sao artifact cần data part JSON, không chỉ một câu văn?
+Không tìm mã vẫn đơn có 2 trường hợp nếu có trong ShippingExecutor.execute() được đánh giá là FAILED không có thì được đánh dấu là REJECTED
+
+"yêu cầu hoàn tiền gửi nhầm cho agent vận chuyển" đánh giá là reject trường hợp này sẽ gửi lại cho Agent CSKH gửi nhầm
+2. Vì sao artifact cần data part JSON, không chỉ một câu văn?   
 
 ---
 

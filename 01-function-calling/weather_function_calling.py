@@ -38,7 +38,22 @@ get_weather_declaration = types.FunctionDeclaration(
     ),
 )
 
-TOOLS = [types.Tool(function_declarations=[get_weather_declaration])]
+get_forast_declaration = types.FunctionDeclaration(
+    name="get_forcast",
+    description="Dự báo thời tiết của của một thành phố cho 3 ngày gần nhất",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "city": types.Schema(
+                type=types.Type.STRING, description="Tên thành phố"
+            )
+        },
+        required=["city"],
+    ),
+)
+
+
+TOOLS = [types.Tool(function_declarations=[get_weather_declaration, get_forast_declaration])]
 
 
 # 2. App tự thực thi tool (trong thực tế sẽ gọi API thời tiết thật)
@@ -67,6 +82,97 @@ def get_weather(city: str) -> str:
     import json
 
     default = {"nhiệt_độ": "28°C", "thời_tiết": "không có dữ liệu chi tiết"}
+    return json.dumps({"city": city, **mock_data.get(city, default)}, ensure_ascii=False)
+
+# 2. App tự thực thi tool (trong thực tế sẽ gọi API thời tiết thật)
+def get_forcast(city: str) -> str:
+    """Trả về thời tiết 3 ngày gần nhất"""
+    mock_data = {
+        "Hà Nội": {
+            [{
+
+                "day": 2,
+                "nhiệt_độ": "29°C",
+                "thời_tiết": "trời mưa nhẹ",
+                "độ_ẩm": "82%",
+                "gió": {"hướng": "Đông Nam", "tốc_độ": "12 km/h"},
+            },
+{
+
+                "day": 3,
+                "nhiệt_độ": "21°C",
+                "thời_tiết": "trời nắng đẹp",
+                "độ_ẩm": "72%",
+                "gió": {"hướng": "Đông Nam", "tốc_độ": "10 km/h"},
+            },
+            {
+
+                "day": 4,
+                "nhiệt_độ": "18°C",
+                "thời_tiết": "trời mưa nhẹ",
+                "độ_ẩm": "82%",
+                "gió": {"hướng": "Đông Nam", "tốc_độ": "10 km/h"},
+            },
+            ]
+        },
+        "Hồ Chí Minh": {
+            [{
+
+                "day": 2,
+                "nhiệt_độ": "29°C",
+                "thời_tiết": "trời mưa nhẹ",
+                "độ_ẩm": "82%",
+                "gió": {"hướng": "Đông Nam", "tốc_độ": "12 km/h"},
+            },
+{
+
+                "day": 3,
+                "nhiệt_độ": "21°C",
+                "thời_tiết": "trời nắng đẹp",
+                "độ_ẩm": "72%",
+                "gió": {"hướng": "Đông Nam", "tốc_độ": "10 km/h"},
+            },
+            {
+
+                "day": 4,
+                "nhiệt_độ": "18°C",
+                "thời_tiết": "trời mưa nhẹ",
+                "độ_ẩm": "82%",
+                "gió": {"hướng": "Đông Nam", "tốc_độ": "10 km/h"},
+            },
+            ]
+        },
+        "Đà Nẵng": {
+            [{
+
+                "day": 2,
+                "nhiệt_độ": "29°C",
+                "thời_tiết": "trời mưa nhẹ",
+                "độ_ẩm": "82%",
+                "gió": {"hướng": "Đông Nam", "tốc_độ": "12 km/h"},
+            },
+{
+
+                "day": 3,
+                "nhiệt_độ": "21°C",
+                "thời_tiết": "trời nắng đẹp",
+                "độ_ẩm": "72%",
+                "gió": {"hướng": "Đông Nam", "tốc_độ": "10 km/h"},
+            },
+            {
+
+                "day": 4,
+                "nhiệt_độ": "18°C",
+                "thời_tiết": "trời mưa nhẹ",
+                "độ_ẩm": "82%",
+                "gió": {"hướng": "Đông Nam", "tốc_độ": "10 km/h"},
+            },
+            ]
+        },
+    }
+    import json
+
+    default = {"nhiệt_độ": ["28°C", "21°C", "18°C"], "thời_tiết": [""]}
     return json.dumps({"city": city, **mock_data.get(city, default)}, ensure_ascii=False)
 
 
@@ -118,6 +224,6 @@ def run(prompt: str) -> str:
 
 
 if __name__ == "__main__":
-    question = "Thời tiết Hà Nội và Đà Nẵng hôm nay thế nào?"
+    question = "Hôm nay là thứ 3 thì Thời tiết Hà Nội và Đà Nẵng ngày mai thế nào?"
     print(f"User: {question}\n")
     print("Trả lời:", run(question))

@@ -13,7 +13,7 @@ WEATHERAPI_BASE = "https://api.weatherapi.com/v1"
 USER_AGENT = "weather-app/1.0"
 
 # Get API key from environment variable
-API_KEY = os.getenv("WEATHERAPI_KEY")
+API_KEY = os.getenv("c0c70ca4a9f24da1a8975620260912")
 
 async def make_weather_request(endpoint: str, params: dict[str, str]) -> dict[str, Any] | None:
     """Make a request to the WeatherAPI with proper error handling."""

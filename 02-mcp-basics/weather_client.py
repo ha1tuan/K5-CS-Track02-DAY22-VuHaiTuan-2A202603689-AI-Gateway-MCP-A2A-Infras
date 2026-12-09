@@ -8,13 +8,14 @@ Ví dụ này không cần ANTHROPIC_API_KEY — nó cho thấy lớp giao thứ
 động độc lập với model. (Trong thực tế, một LLM sẽ dùng Function Calling để
 quyết định khi nào gọi tool đã khám phá được.)
 
-Cách chạy (cùng thư mục với weather_server.py, client tự khởi động server):
-    pip install -r ../requirements.txt
-    python weather_client.py
+Cách chạy (client tự khởi động server, chạy từ thư mục nào cũng được):
+    pip install -r requirements.txt
+    python 02-mcp-basics/weather_client.py
 """
 
 import asyncio
 import sys
+from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -22,7 +23,9 @@ from mcp.client.stdio import stdio_client
 
 async def main() -> None:
     # Dùng đúng interpreter đang chạy client (tránh lỗi "python" không tồn tại)
-    params = StdioServerParameters(command=sys.executable, args=["weather_server.py"])
+    # Đường dẫn tuyệt đối tới server -> chạy client từ thư mục nào cũng được
+    server_path = Path(__file__).resolve().parent / "weather_server.py"
+    params = StdioServerParameters(command=sys.executable, args=[str(server_path)])
 
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as session:
@@ -36,8 +39,8 @@ async def main() -> None:
 
             # 2. Gọi tool — SERVER thực thi rồi trả kết quả về qua MCP
             for city in ["Hanoi", "Danang", "Haiphong"]:
-                result = await session.call_tool("get_weather", {"city": city})
-                print(f"\ncall_tool get_weather(city={city!r}):")
+                result = await session.call_tool("get_forecast", {"city": city})
+                print(f"\ncall_tool get_forecast(city={city!r}):")
                 print("  ->", result.content[0].text)
 
 
